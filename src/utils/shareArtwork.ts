@@ -80,6 +80,116 @@ ${STAFF_Y.map((y) => `<path d="M0 ${y} C200 ${y - 70} 400 ${y - 70} 600 ${y} S10
 </g>
 </svg>`;
 
+// ================= Christmas =================
+// ---- ライトを巻いた松のガーランド(横に繰り返しても継ぎ目が出ない) ----
+const XMAS_LIGHT_COLORS = ["#ef4444", "#fde047", "#60a5fa", "#f97316", "#4ade80"];
+const GARLAND_TILE_SVG = (() => {
+  const P0 = [0, 12];
+  const P1 = [200, 100];
+  const P2 = [400, 12];
+  const at = (t: number) => [
+    (1 - t) * (1 - t) * P0[0] + 2 * (1 - t) * t * P1[0] + t * t * P2[0],
+    (1 - t) * (1 - t) * P0[1] + 2 * (1 - t) * t * P1[1] + t * t * P2[1],
+  ];
+  const lights = [0.1, 0.26, 0.42, 0.58, 0.74, 0.9]
+    .map((t, i) => {
+      const [x, y] = at(t);
+      const c = XMAS_LIGHT_COLORS[i % XMAS_LIGHT_COLORS.length];
+      return `<circle cx="${x.toFixed(1)}" cy="${(y + 12).toFixed(1)}" r="17" fill="${c}" fill-opacity="0.28"/><rect x="${(x - 3).toFixed(1)}" y="${(y + 1).toFixed(1)}" width="6" height="6" fill="#14532d"/><ellipse cx="${x.toFixed(1)}" cy="${(y + 14).toFixed(1)}" rx="7" ry="9" fill="${c}"/><ellipse cx="${(x - 2).toFixed(1)}" cy="${(y + 11).toFixed(1)}" rx="2" ry="3" fill="#ffffff" fill-opacity="0.75"/>`;
+    })
+    .join("");
+  const [bx, by] = at(0.5);
+  const berries = `<g transform="translate(${bx.toFixed(1)} ${(by - 2).toFixed(1)})"><path d="M-6 0 Q-26 -16 -34 2 Q-16 8 -6 0Z M6 0 Q26 -16 34 2 Q16 8 6 0Z" fill="#15803d" stroke="#052e16" stroke-width="2"/><circle cx="-5" cy="2" r="7" fill="#dc2626"/><circle cx="6" cy="2" r="7" fill="#dc2626"/><circle cx="0" cy="-5" r="7" fill="#ef4444"/><circle cx="-7" cy="0" r="2" fill="#fff" fill-opacity="0.8"/></g>`;
+  const curve = `M${P0[0]} ${P0[1]} Q${P1[0]} ${P1[1]} ${P2[0]} ${P2[1]}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 130">
+<path d="${curve}" fill="none" stroke="#052e16" stroke-width="20" stroke-linecap="round"/>
+<path d="${curve}" fill="none" stroke="#15803d" stroke-width="15" stroke-linecap="round"/>
+<path d="${curve}" fill="none" stroke="#4ade80" stroke-width="7" stroke-dasharray="2 8" stroke-linecap="round"/>
+${lights}${berries}
+</svg>`;
+})();
+
+// ---- 雪の丘(奥と手前。横に繰り返せる) ----
+const SNOW_BACK_TILE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+<path d="M0 60 C100 28 200 28 300 60 S500 92 600 60 V200 H0 Z" fill="#bcd7f2"/>
+<path d="M0 86 C120 56 180 56 300 86 S480 116 600 86 V200 H0 Z" fill="#e8f1fb"/>
+<g fill="#ffffff" fill-opacity="0.9"><circle cx="90" cy="120" r="3"/><circle cx="240" cy="140" r="2.5"/><circle cx="420" cy="132" r="3"/><circle cx="530" cy="150" r="2"/></g>
+</svg>`;
+const SNOW_FRONT_TILE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 100" preserveAspectRatio="none">
+<path d="M0 44 C100 18 200 18 300 44 S500 70 600 44 V100 H0 Z" fill="#ffffff"/>
+<path d="M0 44 C100 18 200 18 300 44 S500 70 600 44" fill="none" stroke="#bcd7f2" stroke-width="3"/>
+</svg>`;
+
+// ---- 飾り付きのクリスマスツリー ----
+const starPoints = (cx: number, cy: number, R: number, r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    const rad = i % 2 === 0 ? R : r;
+    return `${(cx + rad * Math.cos(a)).toFixed(1)},${(cy + rad * Math.sin(a)).toFixed(1)}`;
+  }).join(" ");
+function treeSvg(): string {
+  const tier = (apexY: number, baseY: number, hw: number) => {
+    const cx = 100;
+    const f = 0.42;
+    const sy = apexY + (baseY - apexY) * f;
+    const sw = hw * f;
+    return `<polygon points="${cx},${apexY} ${cx + hw},${baseY} ${cx - hw},${baseY}" fill="#1f9d55" stroke="#052e16" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="${cx},${apexY} ${cx + sw},${sy} ${cx + sw * 0.5},${sy - 6} ${cx},${sy + 6} ${cx - sw * 0.5},${sy - 6} ${cx - sw},${sy}" fill="#ffffff" stroke="#bcd7f2" stroke-width="2" stroke-linejoin="round"/>`;
+  };
+  const balls: [number, number, string][] = [
+    [82, 112, "#ef4444"], [120, 116, "#fde047"], [66, 168, "#fde047"], [104, 156, "#ef4444"],
+    [138, 176, "#60a5fa"], [50, 226, "#ef4444"], [92, 214, "#fde047"], [130, 232, "#ef4444"], [158, 212, "#60a5fa"],
+  ];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 290">
+<rect x="86" y="244" width="28" height="40" rx="3" fill="#7c4a1e" stroke="#3f2410" stroke-width="3"/>
+${tier(120, 248, 84)}${tier(70, 178, 66)}${tier(30, 114, 48)}
+<path d="M62 112 Q100 134 138 108 M44 168 Q100 196 156 162 M30 222 Q100 258 170 218" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="9" fill="${c}" stroke="#00000033" stroke-width="1.5"/><circle cx="${x - 3}" cy="${y - 3}" r="2.6" fill="#fff" fill-opacity="0.8"/>`).join("")}
+<polygon points="${starPoints(100, 22, 24, 10)}" fill="#fde047" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+</svg>`;
+}
+
+// ---- プレゼント ----
+function giftSvg(box: string, ribbon: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<rect x="10" y="42" width="80" height="54" rx="4" fill="${box}" stroke="#00000044" stroke-width="3"/>
+<rect x="9" y="34" width="82" height="16" rx="3" fill="${box}" stroke="#00000044" stroke-width="3"/>
+<rect x="44" y="34" width="12" height="62" fill="${ribbon}"/>
+<rect x="9" y="38" width="82" height="9" fill="${ribbon}" fill-opacity="0.001"/>
+<path d="M50 34 C28 6 8 20 30 34 Z M50 34 C72 6 92 20 70 34 Z" fill="${ribbon}" stroke="#00000044" stroke-width="2.5" stroke-linejoin="round"/>
+<circle cx="50" cy="34" r="6" fill="${ribbon}" stroke="#00000044" stroke-width="2"/>
+</svg>`;
+}
+
+// ---- 背景にまく雪の結晶(タイル) ----
+const SNOWFLAKE_SVG_TILE = (() => {
+  const flake = (cx: number, cy: number, r: number) => {
+    const arms = [0, 60, 120]
+      .map((a) => `<g transform="rotate(${a} ${cx} ${cy})"><line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}"/><path d="M${cx - r * 0.3} ${cy - r * 0.62} L${cx} ${cy - r * 0.38} L${cx + r * 0.3} ${cy - r * 0.62} M${cx - r * 0.3} ${cy + r * 0.62} L${cx} ${cy + r * 0.38} L${cx + r * 0.3} ${cy + r * 0.62}"/></g>`)
+      .join("");
+    return arms;
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><g fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${flake(60, 60, 26)}${flake(210, 130, 18)}${flake(110, 230, 22)}${flake(268, 262, 12)}${flake(250, 30, 10)}</g><g fill="#ffffff" fill-opacity="0.25"><circle cx="150" cy="40" r="3.5"/><circle cx="20" cy="160" r="3"/><circle cx="180" cy="270" r="3.5"/><circle cx="285" cy="190" r="2.5"/><circle cx="130" cy="130" r="2.5"/></g></svg>`;
+})();
+export const CHRISTMAS_WATERMARK = toUri(SNOWFLAKE_SVG_TILE);
+
+/** 「Christmas」テーマの背景イラスト一式(基準幅のときのpx)。 */
+export const CHRISTMAS_ARTWORK: ArtworkLayer[] = [
+  // 上: ライトとヒイラギ付きのガーランド
+  { uri: toUri(GARLAND_TILE_SVG), top: 0, left: 0, right: 0, height: 120, repeatX: true },
+  // 下: 奥の雪の丘 → ツリー・プレゼント → 手前の雪(幹の根元を隠す)
+  { uri: toUri(SNOW_BACK_TILE_SVG), bottom: 0, left: 0, right: 0, height: 180, repeatX: true },
+  { uri: toUri(treeSvg()), bottom: 34, left: 30, width: 207, height: 300 },
+  { uri: toUri(treeSvg()), bottom: 34, right: 30, width: 221, height: 320 },
+  { uri: toUri(giftSvg("#dc2626", "#fde047")), bottom: 40, left: 262, width: 120, height: 120 },
+  { uri: toUri(giftSvg("#2563eb", "#f8fafc")), bottom: 36, left: 376, width: 86, height: 86 },
+  { uri: toUri(giftSvg("#16a34a", "#dc2626")), bottom: 40, right: 285, width: 124, height: 124 },
+  { uri: toUri(giftSvg("#fde047", "#dc2626")), bottom: 36, right: 402, width: 88, height: 88 },
+  { uri: toUri(SNOW_FRONT_TILE_SVG), bottom: 0, left: 0, right: 0, height: 80, repeatX: true },
+];
+export const CHRISTMAS_BOTTOM_INSET = 300;
+export const christmasTopInset = (scale: number): number => Math.max(0, 62 * scale);
+
 /** 「Stage / Mic」テーマの背景イラスト一式。サイズ・位置はすべて基準幅(ARTWORK_BASE_WIDTH)のときのpx。
  * 絵は端で切れないようすべてキャンバスの内側に収め、不透明で描いて全体がはっきり見えるようにする。 */
 const MIC_H = 400;
