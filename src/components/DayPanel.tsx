@@ -18,6 +18,7 @@ import { ClosingCandidatesModal } from "./ClosingCandidatesModal";
 import { computeChangeovers } from "../utils/changeoverInfo";
 import type { TimetableDay } from "../types";
 import { isHiddenBlock } from "../utils/slotKinds";
+import { isImeComposing } from "../utils/ime";
 
 // Strips the "HH:MM-HH:MM  " prefix handleCopyText below writes onto every
 // line, and drops a leading line that's just the day's own label — so
@@ -323,7 +324,7 @@ export function DayPanel({ day, daysCount }: Props) {
                 <input
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") handleAddCustomNamed(); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !isImeComposing(e)) handleAddCustomNamed(); }}
                   placeholder="例：準備、写真撮影"
                   aria-label={`${day.label}に追加する任意の非演奏枠の名前`}
                   className="min-h-11 min-w-0 flex-1 rounded border border-slate-600 bg-slate-800 px-2 text-slate-100 outline-none placeholder:text-slate-500 focus:border-indigo-500 md:min-h-0 md:py-1.5"

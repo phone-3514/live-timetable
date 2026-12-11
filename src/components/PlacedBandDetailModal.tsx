@@ -11,6 +11,7 @@ import { Badge } from "./applications/Badge";
 import { useMemberReasonNotesFor } from "./applications/MemberReasonNotesLine";
 import { ModalPortal } from "./ModalPortal";
 import type { Band, BandMemberDetail, TimetableSlot } from "../types";
+import { isImeComposing } from "../utils/ime";
 
 interface Props {
   band: Band;
@@ -218,7 +219,7 @@ export function PlacedBandDetailModal({ band, slot, onClose }: Props) {
   // natively; re-handling it here would double-fire save/edit.
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || isImeComposing(e)) return;
       const tag = (document.activeElement as HTMLElement | null)?.tagName;
       if (tag === "TEXTAREA" || tag === "BUTTON") return;
       e.preventDefault();

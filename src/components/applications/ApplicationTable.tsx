@@ -32,6 +32,7 @@ import { artistKey } from "../../utils/artistGroups";
 import { EditableTimeReasonNote } from "./EditableTimeReasonNote";
 import { useApplicationEditStore } from "../../store/useApplicationEditStore";
 import { MemberReasonNotesLine } from "./MemberReasonNotesLine";
+import { isImeComposing } from "../../utils/ime";
 
 type SortKey =
   | "applicantName"
@@ -188,6 +189,7 @@ export function EditableDesiredDateTime({
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
+        if (isImeComposing(e)) return;
         if (e.key === "Enter") {
           e.preventDefault();
           commit();

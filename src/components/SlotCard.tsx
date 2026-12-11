@@ -19,6 +19,7 @@ const NO_MEMBERS: string[] = [];
 import type { Band, TimetableSlot } from "../types";
 import { PlacedBandDetailModal } from "./PlacedBandDetailModal";
 import { BandSwapModal } from "./BandSwapModal";
+import { isImeComposing } from "../utils/ime";
 
 // What `active.data.current` holds during a drag, from whichever of the
 // two activators started it: this row's own useSortable session
@@ -337,7 +338,7 @@ export function SlotCard({
               }
               onBlur={() => setIsEditingLabel(false)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+                if ((e.key === "Enter" || e.key === "Escape") && !isImeComposing(e)) e.currentTarget.blur();
               }}
             />
           ) : (

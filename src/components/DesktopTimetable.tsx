@@ -22,6 +22,7 @@ import { AutoScheduleDebugModal } from "./AutoScheduleDebugModal";
 import { RatingPatternSelect } from "./RatingPatternSelect";
 import { useAutoScheduleDebugStore } from "../store/useAutoScheduleDebugStore";
 import type { TimetableDay } from "../types";
+import { isImeComposing } from "../utils/ime";
 
 // Stable (never-reallocated) fallbacks for the ?? below — an inline `?? []`
 // would hand useMemo/useEffect a fresh array reference on every render
@@ -149,7 +150,7 @@ export function DesktopTimetable() {
   const handleSearchPrev = () => jumpToMatch(matchIndex - 1);
 
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter" || isImeComposing(e)) return;
     e.preventDefault();
     handleSearchNext();
   }

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { Application } from "../../types";
 import { useApplicationStore } from "../../store/useApplicationStore";
 import { describeMemberWindow, parseMemberConstraintText } from "../../utils/memberConstraints";
+import { isImeComposing } from "../../utils/ime";
 
 // Click-to-edit 時間指定の理由メモ. The reason for a time restriction reaches
 // the organizers on LINE rather than in the Discord application, so this is a
@@ -46,6 +47,7 @@ export function EditableTimeReasonNote({
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
+        if (isImeComposing(e)) return;
         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
           e.preventDefault();
           commit();

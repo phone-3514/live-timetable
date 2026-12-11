@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isImeComposing } from "../utils/ime";
 
 // Native <details> elements do not close when the user clicks elsewhere.
 // Header/tool menus use this hook so they behave like familiar popovers:
@@ -21,7 +22,7 @@ export function useDismissibleDetails() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || !detailsRef.current?.open) return;
+      if (event.key !== "Escape" || isImeComposing(event) || !detailsRef.current?.open) return;
       event.preventDefault();
       close();
       detailsRef.current?.querySelector<HTMLElement>("summary")?.focus();

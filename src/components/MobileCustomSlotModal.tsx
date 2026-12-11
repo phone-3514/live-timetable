@@ -4,6 +4,7 @@ import { useEscapeKey } from "../hooks/useEscapeKey";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { ModalPortal } from "./ModalPortal";
 import type { TimetableSlot } from "../types";
+import { isImeComposing } from "../utils/ime";
 
 type Props = { dayId: string; slot: TimetableSlot; onClose: () => void };
 
@@ -54,7 +55,7 @@ export function MobileCustomSlotModal({ dayId, slot, onClose }: Props) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") handleSave();
+              if (e.key === "Enter" && !isImeComposing(e)) handleSave();
             }}
             autoFocus
             className="min-h-11 rounded border border-slate-600 bg-slate-800 px-3 text-sm text-slate-100 outline-none focus:border-indigo-500"

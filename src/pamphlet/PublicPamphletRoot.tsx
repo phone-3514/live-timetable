@@ -22,6 +22,7 @@ import {
   readRememberedViewerCodeResolution,
   resolveViewerCode,
 } from "../utils/viewerCodes";
+import { isImeComposing } from "../utils/ime";
 
 interface Props {
   circleId: string;
@@ -345,7 +346,7 @@ function ResolvedPublicPamphletRoot({ circleId, roomId }: Props & { roomId: stri
                       if (normalizePerformerSearch(value) !== normalizePerformerSearch(myPerformerName)) setMyPerformerName("");
                     }}
                     onKeyDown={(event) => {
-                      if (event.key !== "Enter") return;
+                      if (event.key !== "Enter" || isImeComposing(event)) return;
                       const exact = performerNames.find((name) => normalizePerformerSearch(name) === normalizePerformerSearch(performerQuery));
                       const candidate = exact ?? (performerMatches.length === 1 ? performerMatches[0] : null);
                       if (candidate) {
@@ -618,7 +619,7 @@ function TransitionRow({
 function BandDetailSheet({ band, onClose }: { band: PublicBand; onClose: () => void }) {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !isImeComposing(e)) onClose();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
