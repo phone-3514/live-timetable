@@ -18,7 +18,7 @@ export type ArtworkLayer = {
   repeatX?: boolean;
 };
 
-const toUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+export const toUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
 const NAVY = "#12356b";
 const ORANGE = "#f4734f";
@@ -45,7 +45,7 @@ const MIC_ASPECT = MIC_VIEWBOX.w / MIC_VIEWBOX.h;
 // ---- 銀杏の葉(扇形・中央の切れ込み・縁のぎざぎざ・放射状の葉脈) ----
 const GINKGO_VIEWBOX = { x: -112, y: -116, w: 224, h: 150 };
 export const GINKGO_ASPECT = GINKGO_VIEWBOX.w / GINKGO_VIEWBOX.h;
-function ginkgoSvg(fill: string, vein: string): string {
+export function ginkgoSvg(fill: string, vein: string): string {
   const polar = (angleDeg: number, r: number) => {
     const a = (angleDeg * Math.PI) / 180;
     return `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`;

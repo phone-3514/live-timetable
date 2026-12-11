@@ -13,8 +13,9 @@ import {
   stageTopInset,
   type ArtworkLayer,
 } from "./shareArtwork";
+import { THEME_DECOR, type ThemeDecor } from "./decor/scenes";
 
-export type ThemeId =
+export type BaseThemeId =
   | "standard"
   | "rock"
   | "chic"
@@ -33,6 +34,11 @@ export type ThemeId =
   | "jazz"
   | "instruments"
   | "stage";
+
+// 「＋イラスト」版: 元の配色のまま、上下に大きなイラスト(ガーランド・情景・楽器など)を足した別の選択肢。
+// 元のテーマはそのまま残す(イラストなしで使いたい人向け)。
+export type ArtThemeId = `${Exclude<BaseThemeId, "standard" | "minimal" | "stage">}-art`;
+export type ThemeId = BaseThemeId | ArtThemeId;
 
 type BadgeStyle = { bg: string; border: string; text: string };
 type GlowSpot = { background: string; top?: string; bottom?: string; left?: string; right?: string; size: number };
@@ -91,7 +97,7 @@ const INSTRUMENTS_WATERMARK = `url("data:image/svg+xml,${encodeURIComponent(INST
 // of row at a glance, never just a dimmer/paler band card. See each
 // theme's breakBg/breakText/breakBorder.
 
-export const THEMES: Record<ThemeId, ShareTheme> = {
+const BASE_THEMES: Record<BaseThemeId, ShareTheme> = {
   standard: {
     id: "standard",
     name: "Standard",
@@ -362,37 +368,32 @@ export const THEMES: Record<ThemeId, ShareTheme> = {
   christmas: {
     id: "christmas",
     name: "Christmas",
-    subtitle: "ライトのガーランド・飾り付きツリー・雪の丘の、赤×緑×金のにぎやかなクリスマス",
-    pageBackground: "linear-gradient(to bottom, #0a4a28, #0d5a31 50%, #07351e)",
+    subtitle: "赤×緑×スノーホワイトの温かいクリスマス",
+    pageBackground: "linear-gradient(to bottom, #0b3d24, #0f4a2c, #0b3d24)",
     glowSpots: [
-      { background: "rgba(250,204,21,0.16)", top: "-5rem", left: "-5rem", size: 360 },
-      { background: "rgba(220,38,38,0.32)", top: "22rem", right: "-7rem", size: 340 },
-      { background: "rgba(250,204,21,0.18)", bottom: "10rem", left: "-6rem", size: 320 },
+      { background: "rgba(250,204,21,0.22)", top: "-6rem", left: "-6rem", size: 340 },
+      { background: "rgba(220,38,38,0.20)", bottom: "-6rem", right: "-6rem", size: 300 },
     ],
-    kickerColor: "#fde68a",
-    dayTitleGradient: "linear-gradient(to right, #fde68a, #ffffff, #fca5a5, #ffffff, #fde68a)",
-    dayTitleColor: "#fff1f2",
-    dateColor: "#fde68a",
-    dividerBackground: "linear-gradient(to right, #dc2626, #fde047, #16a34a, #fde047, #dc2626)",
-    cardBg: "rgba(255,255,255,0.11)",
-    cardBorder: "rgba(250,204,21,0.7)",
-    cardShadow: "0 0 0 1px rgba(220,38,38,0.45), 0 6px 16px rgba(0,0,0,0.28)",
-    numberBadgeBackground: "linear-gradient(to bottom right, #ef4444, #991b1b)",
-    numberBadgeText: "#fef9c3",
-    timeColor: "#fde047",
+    kickerColor: "rgba(254,226,226,0.85)",
+    dayTitleGradient: "linear-gradient(to right, #fca5a5, #ffffff, #fca5a5)",
+    dayTitleColor: "#fee2e2",
+    dateColor: "#d1fae5",
+    dividerBackground: "linear-gradient(to right, transparent, rgba(250,204,21,0.7), transparent)",
+    cardBg: "rgba(255,255,255,0.07)",
+    cardBorder: "rgba(250,204,21,0.25)",
+    cardShadow: "none",
+    numberBadgeBackground: "linear-gradient(to bottom right, #dc2626, #16a34a)",
+    numberBadgeText: "#ffffff",
+    timeColor: "#fbbf24",
     bandNameColor: "#ffffff",
-    setlistColor: "#bbf7d0",
+    setlistColor: "#a7d8b8",
     setlistItalic: true,
-    syncBadge: { bg: "rgba(220,38,38,0.3)", border: "rgba(252,165,165,0.6)", text: "#fee2e2" },
-    keyBadge: { bg: "rgba(250,204,21,0.25)", border: "rgba(250,204,21,0.6)", text: "#fef08a" },
+    syncBadge: { bg: "rgba(220,38,38,0.18)", border: "rgba(248,113,113,0.4)", text: "#fecaca" },
+    keyBadge: { bg: "rgba(250,204,21,0.18)", border: "rgba(250,204,21,0.4)", text: "#fef08a" },
     breakBorder: "#dc2626",
-    breakBg: "#fffbeb",
+    breakBg: "#fef2f2",
     breakText: "#7f1d1d",
-    footerColor: "#bbf7d0",
-    watermarkPattern: CHRISTMAS_WATERMARK,
-    artwork: CHRISTMAS_ARTWORK,
-    artworkBottomInset: CHRISTMAS_BOTTOM_INSET,
-    artworkTopInset: christmasTopInset,
+    footerColor: "#a7d8b8",
   },
   winter: {
     id: "winter",
@@ -633,6 +634,64 @@ export const THEMES: Record<ThemeId, ShareTheme> = {
     artworkTopInset: stageTopInset,
   },
 };
+
+const CHRISTMAS_ART_THEME: ShareTheme = {
+  id: "christmas-art",
+  name: "Christmas ＋イラスト",
+  subtitle: "ライトのガーランド・飾り付きツリー・雪の丘の、赤×緑×金のにぎやかなクリスマス",
+  pageBackground: "linear-gradient(to bottom, #0a4a28, #0d5a31 50%, #07351e)",
+  glowSpots: [
+    { background: "rgba(250,204,21,0.16)", top: "-5rem", left: "-5rem", size: 360 },
+    { background: "rgba(220,38,38,0.32)", top: "22rem", right: "-7rem", size: 340 },
+    { background: "rgba(250,204,21,0.18)", bottom: "10rem", left: "-6rem", size: 320 },
+  ],
+  kickerColor: "#fde68a",
+  dayTitleGradient: "linear-gradient(to right, #fde68a, #ffffff, #fca5a5, #ffffff, #fde68a)",
+  dayTitleColor: "#fff1f2",
+  dateColor: "#fde68a",
+  dividerBackground: "linear-gradient(to right, #dc2626, #fde047, #16a34a, #fde047, #dc2626)",
+  cardBg: "rgba(255,255,255,0.11)",
+  cardBorder: "rgba(250,204,21,0.7)",
+  cardShadow: "0 0 0 1px rgba(220,38,38,0.45), 0 6px 16px rgba(0,0,0,0.28)",
+  numberBadgeBackground: "linear-gradient(to bottom right, #ef4444, #991b1b)",
+  numberBadgeText: "#fef9c3",
+  timeColor: "#fde047",
+  bandNameColor: "#ffffff",
+  setlistColor: "#bbf7d0",
+  setlistItalic: true,
+  syncBadge: { bg: "rgba(220,38,38,0.3)", border: "rgba(252,165,165,0.6)", text: "#fee2e2" },
+  keyBadge: { bg: "rgba(250,204,21,0.25)", border: "rgba(250,204,21,0.6)", text: "#fef08a" },
+  breakBorder: "#dc2626",
+  breakBg: "#fffbeb",
+  breakText: "#7f1d1d",
+  footerColor: "#bbf7d0",
+  watermarkPattern: CHRISTMAS_WATERMARK,
+  artwork: CHRISTMAS_ARTWORK,
+  artworkBottomInset: CHRISTMAS_BOTTOM_INSET,
+  artworkTopInset: christmasTopInset,
+};
+
+function artVariant(base: ShareTheme, decor: ThemeDecor): ShareTheme {
+  return {
+    ...base,
+    ...decor,
+    id: `${base.id}-art` as ArtThemeId,
+    name: `${base.name} ＋イラスト`,
+    subtitle: `${base.subtitle}に、大きなイラストの飾りを足したもの`,
+  };
+}
+
+// 選択肢の並び順 = このオブジェクトのキー順。元のテーマのすぐ後ろに「＋イラスト」版を置く。
+export const THEMES = Object.fromEntries(
+  (Object.keys(BASE_THEMES) as BaseThemeId[]).flatMap((id): [ThemeId, ShareTheme][] => {
+    const base = BASE_THEMES[id];
+    if (id === "christmas") return [[id, base], [CHRISTMAS_ART_THEME.id, CHRISTMAS_ART_THEME]];
+    const decor = (THEME_DECOR as Partial<Record<BaseThemeId, ThemeDecor>>)[id];
+    if (!decor) return [[id, base]];
+    const art = artVariant(base, decor);
+    return [[id, base], [art.id, art]];
+  }),
+) as Record<ThemeId, ShareTheme>;
 
 // ============================================================
 // Structural Layout — an INDEPENDENT axis from the 17 color themes
