@@ -204,11 +204,20 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
   }
 
   function endCurrentPerformance() {
-    progress.setProgress(
-      { dayId: selectedDay.id, slotId: current.id, phase: "transition" },
-      actor,
-      "出演終了・転換開始",
-    );
+    if (!next) {
+      progress.setProgress(
+        { dayId: selectedDay.id, slotId: current.id, phase: "transition" },
+        actor,
+        "出演終了・転換開始",
+      );
+      return;
+    }
+    // 予定より早く(遅く)終わったら、その差だけ次の枠以降の時刻を前倒し(後ろ倒し)する。
+    // 転換時間はそのまま残るので、次の開始見込み = 今 + 転換時間 になる(オート進行もこの時刻に従う)。
+    const now = new Date();
+    const scheduledEnd = timeToMinutes(current.endTime);
+    const alignedNow = alignTimeToReference(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`, scheduledEnd);
+    openAdjustment(next.id, alignedNow - scheduledEnd, "出演終了・転換開始", "transition", current.id);
   }
 
   const primaryAction = progress.phase === "finished"
@@ -239,7 +248,7 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
         }
       : {
           label: current.bandId ? "■ 出演を終了" : "■ この枠を終了",
-          description: "現在の枠を終了して転換中にします。次の出演はまだ開始しません。",
+          description: "現在の枠を終了して転換中にします。予定とずれた分だけ次の枠以降の時刻を補正します。",
           disabled: false,
           run: endCurrentPerformance,
           className: "bg-amber-600 hover:bg-amber-500",
