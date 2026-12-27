@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "../store/useAppStore";
 import { useProgressStore, type StagePhase } from "../store/useProgressStore";
 import { useCollabStore } from "../store/useCollabStore";
@@ -7,6 +7,8 @@ import { alignTimeToReference, recomputeTimes } from "../utils/scheduleTimes";
 import { timeToMinutes } from "../utils/time";
 import { previewScheduleAdjustment, type ScheduleChangePreview } from "../utils/scheduleChangePreview";
 import { ChangePreviewModal } from "./ChangePreviewModal";
+import { useAutoProgressStore } from "../store/useAutoProgressStore";
+import { computeAutoProgress } from "../utils/autoProgress";
 
 type PendingAdjustment = {
   dayId: string;
@@ -50,6 +52,26 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
   const bandNames = useMemo(() => new Map(bands.map((band) => [band.id, band.name])), [bands]);
   const availableDays = days.filter((day) => day.slots.length > 0);
   const selectedDay = availableDays.find((day) => day.id === progress.dayId) ?? availableDays[0];
+
+  // オート進行: 見込み時刻(押しの補正で更新される)になったら、自動で転換・次の枠へ進める。
+  const autoEnabled = useAutoProgressStore((state) => state.enabled);
+  const setAutoEnabled = useAutoProgressStore((state) => state.setEnabled);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!autoEnabled) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, [autoEnabled]);
+  const auto = autoEnabled && selectedDay ? computeAutoProgress(selectedDay.slots, progress.slotId, progress.phase, now) : null;
+  const autoTargetKey = auto?.target ? `${selectedDay?.id}|${auto.target.slotId}|${auto.target.phase}` : "";
+  useEffect(() => {
+    // 確認ダイアログを開いている間は進めない(操作の途中で位置が変わらないように)。
+    if (!autoTargetKey || pending || !selectedDay || !auto?.target) return;
+    progress.setProgress({ dayId: selectedDay.id, slotId: auto.target.slotId, phase: auto.target.phase }, actor, "オート進行");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTargetKey, pending]);
+
   if (!selectedDay) return null;
   const selectedIndex = Math.max(0, selectedDay.slots.findIndex((slot) => slot.id === progress.slotId));
   const previous = selectedDay.slots[selectedIndex - 1];
@@ -223,6 +245,20 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
           className: "bg-amber-600 hover:bg-amber-500",
         };
 
+  const autoDescription = !autoEnabled
+    ? "見込み時刻になったら、自動で転換・次の枠へ進めます"
+    : auto?.upcoming
+      ? `${auto.upcoming.at.slice(0, 5)} に${
+          auto.upcoming.phase === "transition"
+            ? "転換へ"
+            : auto.upcoming.phase === "finished"
+              ? "終演"
+              : `「${slotLabel(selectedDay.slots.find((slot) => slot.id === auto.upcoming?.slotId), bandNames)}」を開始`
+        }`
+      : progress.phase === "finished"
+        ? "本日の進行は終了しました"
+        : "これ以降の自動切り替えはありません";
+
   return (
     <section className={`shrink-0 overflow-hidden rounded-2xl border border-blue-800/70 bg-slate-900 shadow-lg shadow-slate-950/20 ${commandCenter ? "flex h-full min-h-0 flex-col" : ""}`} aria-label="ステージ進行リモコン">
       <div className="border-b border-slate-700/80 bg-slate-950/35 p-3 md:p-4">
@@ -232,6 +268,7 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
             <div className="mt-1 flex min-w-0 items-center gap-2">
               <h2 className="shrink-0 text-sm font-black text-slate-100">{commandCenter ? "現在の進行" : "運営リモコン"}</h2>
               <span className={`truncate rounded-full border px-2 py-0.5 text-[11px] font-bold ${isProgressActive ? "border-blue-700 bg-blue-950/60 text-blue-200" : "border-slate-600 bg-slate-800 text-slate-400"}`}>{isProgressActive ? PHASE_LABEL[progress.phase] : "進行停止中"}</span>
+              {autoEnabled && <span className="shrink-0 rounded-full border border-violet-700 bg-violet-950/60 px-2 py-0.5 text-[11px] font-black text-violet-200">AUTO</span>}
             </div>
           </div>
           {!commandCenter && <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-label={expanded ? "運営コンソールを閉じる" : "運営コンソールを開く"} className="min-h-11 shrink-0 rounded-xl border border-slate-600 px-3 text-xs font-bold text-slate-300 hover:bg-slate-800">{expanded ? "コンソールを閉じる ▲" : "詳細を開く ▼"}</button>}
@@ -258,6 +295,22 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
           <div>
             <button type="button" disabled={primaryAction.disabled} onClick={primaryAction.run} className={`min-h-14 w-full rounded-xl px-4 text-base font-black text-white shadow-lg transition-colors disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 ${primaryAction.className}`}>{primaryAction.label}</button>
             <p className="mt-1.5 text-xs leading-5 text-slate-400">{primaryAction.description}</p>
+            <div className={`mt-2 flex items-center gap-3 rounded-xl border p-2 ${autoEnabled ? "border-violet-700 bg-violet-950/35" : "border-slate-700 bg-slate-950/35"}`}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoEnabled}
+                onClick={() => setAutoEnabled(!autoEnabled)}
+                className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${autoEnabled ? "bg-violet-500" : "bg-slate-600"}`}
+              >
+                <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${autoEnabled ? "left-7" : "left-1"}`} />
+                <span className="sr-only">オート進行</span>
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className={`text-sm font-black ${autoEnabled ? "text-violet-200" : "text-slate-300"}`}>オート進行 {autoEnabled ? "ON" : "OFF"}</p>
+                <p className="text-[11px] leading-4 text-slate-400">{autoDescription}</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
