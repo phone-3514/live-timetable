@@ -9,6 +9,8 @@ import { previewScheduleAdjustment, type ScheduleChangePreview } from "../utils/
 import { ChangePreviewModal } from "./ChangePreviewModal";
 import { useAutoProgressStore } from "../store/useAutoProgressStore";
 import { computeAutoProgress } from "../utils/autoProgress";
+import { performingSince } from "../utils/elapsed";
+import { ElapsedTime } from "../pamphlet/LiveHighlight";
 
 type PendingAdjustment = {
   dayId: string;
@@ -298,6 +300,7 @@ export function StageControlPanel({ commandCenter = false }: { commandCenter?: b
                   {current.startTime}–{current.endTime}
                 </span>
               )}
+              <ElapsedTime since={performingSince(progress, current.id)} className="shrink-0 rounded-md bg-amber-950/60 px-2 py-1 font-mono text-xs font-black text-amber-300" />
               <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-black ${currentDelay > 0 ? "bg-rose-950/70 text-rose-300" : currentDelay < 0 ? "bg-sky-950/70 text-sky-300" : "bg-emerald-950/70 text-emerald-300"}`}>{delayLabel(currentDelay)}</span>
             </div>
           </div>

@@ -52,11 +52,15 @@ export const useProgressStore = create<ProgressState>()(
       logs: [],
       setProgress: (partial, actor, action) =>
         set((state) => {
-          const updatedAt = Date.now();
-          const next = { ...state, ...partial, updatedAt, updatedBy: actor };
+          const merged = { ...state, ...partial };
+          // 同じ枠・同じ状態のまま(「現在時刻へ同期」などで同じ位置を選び直したとき)は
+          // updatedAt を据え置く。updatedAt は「出演中になった時刻」= 経過時間の起点として使う。
+          const unchanged = merged.dayId === state.dayId && merged.slotId === state.slotId && merged.phase === state.phase;
+          const updatedAt = unchanged && state.updatedAt ? state.updatedAt : Date.now();
+          const next = { ...merged, updatedAt, updatedBy: actor };
           const log: ProgressLogEntry = {
             id: crypto.randomUUID(),
-            at: updatedAt,
+            at: Date.now(),
             actor,
             action,
             before: `${PHASE_NAME[state.phase]}${state.slotId !== next.slotId ? "（前の枠）" : ""}`,

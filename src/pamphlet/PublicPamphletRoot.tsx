@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PamphletThemeToggle } from "./PamphletThemeToggle";
 import { expectedTimeText } from "./expectedTime";
-import { LiveBadge, LiveSparkles } from "./LiveHighlight";
+import { ElapsedTime, LiveBadge, LiveSparkles } from "./LiveHighlight";
+import { performingSince as getPerformingSince } from "../utils/elapsed";
 import { ThemedBackdrop, ThemedDaySection, themedTitleStyle } from "./ThemedPamphlet";
 import { resolvePamphletDesign } from "./pamphletDesign";
 import { useForcedColorScheme } from "../store/useForcedColorScheme";
@@ -181,6 +182,8 @@ function ResolvedPublicPamphletRoot({ circleId, roomId }: Props & { roomId: stri
   // steady "演奏中" highlight — not a permanently-animating element,
   // which would be distracting for anyone lingering on the page.
   const [justAutoFocusedSlotId, setJustAutoFocusedSlotId] = useState<string | null>(null);
+  // 演奏中の枠の「開始から○分経過」の起点(当日運営で出演中にした時刻)。
+  const performingSince = getPerformingSince(liveProgress);
 
   const bandsById = useMemo(() => {
     const map = new Map<string, PublicBand>();
@@ -405,6 +408,7 @@ function ResolvedPublicPamphletRoot({ circleId, roomId }: Props & { roomId: stri
                   onSelectBand={setSelectedBand}
                   theme={design.theme}
                   layout={design.layout}
+                  performingSince={performingSince}
                 />
               ) : (
                 <PamphletDaySection
@@ -416,6 +420,7 @@ function ResolvedPublicPamphletRoot({ circleId, roomId }: Props & { roomId: stri
                   isRelevantSlot={isRelevantSlot}
                   showTransitions={!myPerformerName}
                   onSelectBand={setSelectedBand}
+                  performingSince={performingSince}
                 />
               ),
             )}
@@ -464,6 +469,7 @@ function PamphletDaySection({
   isRelevantSlot,
   showTransitions,
   onSelectBand,
+  performingSince,
 }: {
   day: PublicDay;
   bandsById: Map<string, PublicBand>;
@@ -472,6 +478,7 @@ function PamphletDaySection({
   isRelevantSlot: (slot: PublicSlot) => boolean;
   showTransitions: boolean;
   onSelectBand: (band: PublicBand) => void;
+  performingSince: number | null;
 }) {
   // buildPamphletRows interleaves a synthetic "転換中" row into any real
   // gap between two consecutive slots' recorded times (see
@@ -508,6 +515,7 @@ function PamphletDaySection({
               isActive={activeRow?.id === row.slot.id}
               isJustFocused={justAutoFocusedSlotId === row.slot.id}
               onSelectBand={onSelectBand}
+              performingSince={activeRow?.id === row.slot.id ? performingSince : null}
             />
           ),
         )}
@@ -522,12 +530,14 @@ function SlotRow({
   isActive,
   isJustFocused,
   onSelectBand,
+  performingSince,
 }: {
   slot: PublicSlot;
   band: PublicBand | undefined;
   isActive: boolean;
   isJustFocused: boolean;
   onSelectBand: (band: PublicBand) => void;
+  performingSince: number | null;
 }) {
   const label = band?.name ?? slot.customLabel ?? "（未定）";
   const activeStatus = band
@@ -570,10 +580,18 @@ function SlotRow({
             )}
             {label}
           </span>
-          {expectedTimeText(slot) && (
+          {(expectedTimeText(slot) || (isLive && performingSince !== null)) && (
             <span className="mt-0.5 block font-mono text-xs font-semibold text-slate-400">
-              <span className="mr-1 font-sans text-[10px] text-slate-500">見込み</span>
-              {expectedTimeText(slot)}
+              {expectedTimeText(slot) && (
+                <>
+                  <span className="mr-1 font-sans text-[10px] text-slate-500">見込み</span>
+                  {expectedTimeText(slot)}
+                </>
+              )}
+              <ElapsedTime
+                since={isLive ? performingSince : null}
+                className={`font-sans text-xs font-black text-amber-300 ${expectedTimeText(slot) ? "ml-2.5" : ""}`}
+              />
             </span>
           )}
         </span>

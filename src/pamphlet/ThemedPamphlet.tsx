@@ -4,7 +4,7 @@ import { getSetlistPalette } from "../utils/shareThemes";
 import type { LayoutStyle, ShareTheme } from "../utils/shareThemes";
 import { buildPamphletRows } from "./transitionGaps";
 import { expectedTimeText } from "./expectedTime";
-import { LiveBadge, LiveSparkles } from "./LiveHighlight";
+import { ElapsedTime, LiveBadge, LiveSparkles } from "./LiveHighlight";
 import type { PublicBand, PublicDay, PublicPamphletDoc, PublicSlot } from "./types";
 
 // 公開パンフレットを、運営が公開時に選んだデザイン(共有用画像と同じ色テーマ +
@@ -100,6 +100,8 @@ type SectionProps = {
   onSelectBand: (band: PublicBand) => void;
   theme: ShareTheme;
   layout: LayoutStyle;
+  /** 演奏中の枠の、出演を始めた時刻(経過時間の表示用)。無ければ経過時間は出さない。 */
+  performingSince?: number | null;
 };
 
 function activeStatusText(slot: PublicSlot, isBand: boolean): string {
@@ -126,18 +128,38 @@ function themedLiveBadge(theme: ShareTheme, label: string) {
 }
 
 // 「見込み 14:20–14:23」(当日の時刻補正を反映した現時点の見込み)。名前の下に小さく添える。
-function ExpectedTime({ slot, theme, align = "left" }: { slot: PublicSlot; theme: ShareTheme; align?: "left" | "center" }) {
+// 演奏中の枠には「⏱ 開始から12分経過」も並べる(since = 出演を始めた時刻)。
+function ExpectedTime({
+  slot,
+  theme,
+  align = "left",
+  since = null,
+}: {
+  slot: PublicSlot;
+  theme: ShareTheme;
+  align?: "left" | "center";
+  since?: number | null;
+}) {
   const text = expectedTimeText(slot);
-  if (!text) return null;
+  if (!text && since === null) return null;
   return (
     <span
       className="block font-mono"
       style={{ marginTop: 2, fontSize: 12, fontWeight: 600, color: theme.dateColor, textAlign: align }}
     >
-      <span className="font-sans" style={{ marginRight: 4, fontSize: 10, opacity: 0.8 }}>
-        見込み
-      </span>
-      {text}
+      {text && (
+        <>
+          <span className="font-sans" style={{ marginRight: 4, fontSize: 10, opacity: 0.8 }}>
+            見込み
+          </span>
+          {text}
+        </>
+      )}
+      <ElapsedTime
+        since={since}
+        className="font-sans"
+        style={{ marginLeft: text ? 10 : 0, fontSize: 12, fontWeight: 800, color: theme.timeColor }}
+      />
     </span>
   );
 }
@@ -152,6 +174,7 @@ export function ThemedDaySection({
   onSelectBand,
   theme,
   layout,
+  performingSince = null,
 }: SectionProps) {
   const rows = buildPamphletRows(day).filter((row) =>
     row.kind === "slot" ? isRelevantSlot(row.slot) : showTransitions,
@@ -326,7 +349,7 @@ export function ThemedDaySection({
                       {isActive && themedLiveBadge(theme, activeStatusText(slot, true))}
                       {band.name}
                     </span>
-                    <ExpectedTime slot={slot} theme={theme} />
+                    <ExpectedTime slot={slot} theme={theme} since={isActive ? performingSince : null} />
                   </span>
                   <span className="flex shrink-0 items-center" style={{ paddingRight: 14, color: accent, fontSize: 14, fontWeight: 600 }}>
                     詳細 ›
@@ -382,7 +405,7 @@ export function ThemedDaySection({
                     {isActive && themedLiveBadge(theme, activeStatusText(slot, true))}
                     {band.name}
                   </span>
-                  <ExpectedTime slot={slot} theme={theme} />
+                  <ExpectedTime slot={slot} theme={theme} since={isActive ? performingSince : null} />
                 </span>
                 <span className="shrink-0" style={{ fontSize: 13, fontWeight: 600, color: accent }}>
                   詳細 ›
