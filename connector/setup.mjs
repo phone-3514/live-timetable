@@ -1,4 +1,4 @@
-// 最初の 1 回だけ実行する: ルームコードを聞き、鍵を作り、Vercel に登録して公開し、
+// 最初の 1 回だけ実行する: 最初のイベントのルームコードを聞き、鍵を作り、Vercel に登録して公開し、
 // Claude に登録する URL を表示する。もう一度実行すると鍵が新しくなり、前の URL は使えなくなる。
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -43,7 +43,7 @@ const login = run("vercel", ["whoami"], { allowFail: true });
 if (login.status !== 0) stop(`Vercel にログインしているか確認できませんでした。vercel login を実行してから、もう一度試してください。\n${login.stderr}`);
 
 const ask = createInterface({ input: process.stdin, output: process.stdout });
-const code = (await ask.question("運営用のルームコード(8 文字): ")).replace(/[\s-]+/g, "").toLowerCase();
+const code = (await ask.question("最初につなぐイベントの運営用ルームコード(8 文字): ")).replace(/[\s-]+/g, "").toLowerCase();
 if (!/^[a-z0-9]{8}$/.test(code)) stop("ルームコードは英数字 8 文字です。");
 
 const projectId = await findProjectId();

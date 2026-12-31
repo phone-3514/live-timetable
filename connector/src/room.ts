@@ -24,6 +24,8 @@ export class Room {
   private readonly store: DocStore;
   readonly code: string;
   private readonly appUrl: string;
+  /** 最後に読み書きした時点のイベント名。どのイベントの結果かを伝えるために使う。 */
+  name: string | null = null;
 
   constructor(store: DocStore, code: string, appUrl: string) {
     this.store = store;
@@ -47,8 +49,13 @@ export class Room {
   }
 
   private require(room: Doc | null): Doc {
-    if (!room) throw new ToolError("ルームが見つかりません。コネクタに設定したルームコードを確認してください。");
+    if (!room) throw new ToolError("ルームが見つかりません。アプリで削除された可能性があります。list_events で確かめてください。");
+    this.setName(room.liveName);
     return room;
+  }
+
+  private setName(liveName: unknown) {
+    this.name = (typeof liveName === "string" && liveName.trim()) || "(名前なし)";
   }
 
   async read<T>(fn: (live: Live, room: Doc, published: Doc | null) => T): Promise<T> {
@@ -71,6 +78,7 @@ export class Room {
     tx: Tx, room: Doc, pamphlet: Doc | null, before: RoomState, after: RoomState, updatedAt: number, stack: UndoEntry[],
   ) {
     tx.set(this.path, { ...room, ...after, updatedAt, connectorUndo: stack });
+    this.setName(after.liveName);
     if (!sameJson(before.progress, after.progress)) tx.set(`publicProgress/${this.code}`, { ...after.progress });
     // アプリと同じく、公開したあとの変更は公開ページにも自動で反映する(デザインはそのまま)。
     if (pamphlet) tx.set(this.pamphletPath, { ...pamphlet, ...buildPublicPamphletDoc(after, after.bands, after.days) });
