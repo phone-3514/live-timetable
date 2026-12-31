@@ -17,10 +17,15 @@ rules_version = '2';
 // college club's one live event: dozens of bands, a handful of days)
 // that's well under Firestore's 1MiB document limit, and it means a
 // join/sync is exactly one read instead of coordinating several.
+//
+// Every collection allows `get` (one document, by its exact id) but never
+// `list`: the document ids ARE the organizer codes, so being able to list
+// any of these collections would hand edit access to every event to anyone.
+// Do not widen `get` back to `read`. onSnapshot() on a single doc is a get.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /rooms/{roomId} {
-      allow read: if true;
+      allow get: if true;
       allow write: if isValidRoom(request.resource.data);
       allow delete: if true;
     }
@@ -30,14 +35,14 @@ service cloud.firestore {
     // separation only: without Firebase Auth it is not an authorization
     // boundary, and anyone who learns an organizer code retains edit access.
     match /viewerCodes/{viewerCode} {
-      allow read: if true;
+      allow get: if true;
       allow write: if request.resource.data.keys().hasOnly(['organizerRoomId'])
         && request.resource.data.organizerRoomId is string
         && request.resource.data.organizerRoomId.size() == 8;
     }
 
     match /roomViewerCodes/{organizerRoomId} {
-      allow read: if true;
+      allow get: if true;
       allow write: if request.resource.data.keys().hasOnly(['viewerCode'])
         && request.resource.data.viewerCode is string
         && request.resource.data.viewerCode.size() == 8;
@@ -61,7 +66,7 @@ service cloud.firestore {
     // that against; what's restricted is the DOCUMENT SHAPE, same as
     // `rooms/{roomId}`.
     match /publicPamphlets/{circleId} {
-      allow read: if true;
+      allow get: if true;
       allow write: if isValidPublicPamphlet(request.resource.data);
       allow delete: if true;
 
@@ -85,7 +90,7 @@ service cloud.firestore {
     }
 
     match /publicProgress/{circleId} {
-      allow read: if true;
+      allow get: if true;
       allow write: if request.resource.data.keys().hasOnly(['dayId', 'slotId', 'phase', 'updatedAt', 'updatedBy'])
         && request.resource.data.phase in ['standby', 'performing', 'transition', 'break', 'finished']
         && request.resource.data.updatedAt is int
